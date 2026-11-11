@@ -399,9 +399,12 @@ Still open:
 2. **Whether a defaults-restore exists on the wire.** The `Restore` control
    has now been traced: it does not send a reset opcode. It installs a
    host-side template into the in-memory profile and then runs the ordinary
-   apply path; the final wire write is inferred, not observed. The `Reset`
-   control was not separately identified. The candidate escape hatch remains
-   a known-good blob re-applied through the write path, gated on #11. See
+   apply path; the final wire write is inferred, not observed. No separate
+   `Reset` control was identified in the vendor artefacts, and no distinct
+   wire-level reset/defaults command was found. The candidate escape hatch
+   remains a known-good blob re-applied through the write path, gated on #11.
+   Physical recovery (DFU/button-hold/test pad/updater) is unverified and no
+   Windows-free recovery route is known on the available evidence. See
    [GUI-ANALYSIS.md](GUI-ANALYSIS.md#recovery).
 3. **The 520-byte blob field layout.** The general block is **mapped end to
    end** (#6): `[0x08..0x99]`, 146 bytes, every offset accounted for. Nothing in
@@ -450,11 +453,13 @@ Steps 1-4 are done. The vendor app has been unpacked and its command table
 extracted -- see [GUI-ANALYSIS.md](GUI-ANALYSIS.md). The battery, including
 the charging flag, is settled. Remaining work, in order of value:
 
-1. **Decode the bulk-data routines** at `0x40b750` / `0x40b9f0`, which
-   build the "general" block that `Apply_24G` writes. This closes most of
-   the 520-byte layout and is pure static analysis -- zero hardware risk.
-   A real decompiler (`GHIDRA_INSTALL_DIR`) would make this routine work.
-2. **Trace the GUI's Restore button** to find out whether a defaults-reset
-   exists on the wire. Worth knowing before any write, not after.
+1. **Decode the remaining bulk-data/write routines** beyond the general-block
+   packers already mapped at `0x40b750` / `0x40b9f0` (matrix, macro, PSD
+   assembly) so a write can be constructed from evidence, not guessed.
+2. **Establish a Windows-free recovery path** before any write. #9 traced the
+   vendor `Restore` control: it is a host-side template re-apply, not a reset
+   opcode, and no separate reset command or validated physical recovery route
+   is known. A known-good blob + a tested, Windows-free re-apply procedure
+   (and a named spare device) are prerequisites for #11.
 3. Only then consider writing DPI / lighting from Linux -- see the risk
    notes in GUI-ANALYSIS.md.

@@ -882,15 +882,14 @@ Stated plainly, because these matter for anyone considering writes.
    Whether `SetMatrix` commits to flash or only to RAM decides whether a
    malformed write is a scare or a brick. **This is the single most important
    open question.**
-2. **There is a `Restore` / `Reset` button in the UI**
-   (`tc_restore`, `tc_reset`, `tc_msg5` "Are you sure you want to
-   restore?"). The `Restore` control **has now been traced**: it does not
-   send a reset opcode. It installs a host-side template into the in-memory
-   profile, refreshes the UI, then enters the normal progress/apply path.
-   See [Recovery](#recovery) for the addresses and for the one step that is
-   still inferred rather than observed (the final wire write). The `Reset`
-   control was not separately identified in this pass, so its behaviour is
-   still unknown.
+2. **Restore/reset behaviour.** The UI exposes a `Restore` control
+   (`tc_restore`, `tc_msg5` "Are you sure you want to restore?"); it **has
+   now been traced** and does not send a reset opcode. It installs a
+   host-side template into the in-memory profile, refreshes the UI, then
+   enters the normal progress/apply path (final wire write inferred, not
+   observed). No separate `tc_reset` control or handler was identified in the
+   analysed artefacts, and no wire-level defaults-reset command was found.
+   See [Recovery](#recovery): no Windows-free recovery route is established.
 3. The field layout of the 520-byte config blob. The **general block is now
    mapped end to end**: `[0x08..0x99]`, 146 bytes, every offset accounted for
    including the two that were misread before (`[0x0a]` is the report rate, not
@@ -956,7 +955,15 @@ direct call inside the handler is not proof that no write happens. The
 defensible reading is that `Restore` re-applies the host-side template
 through the ordinary apply path, not through a dedicated command.
 
-The `Reset` control was not separately identified in this pass.
+### No separate `Reset` control identified
+
+`tc_reset` does not appear in the shipped English `text.xml` or in the
+`OemDrv.exe` string table, and no distinct handler, control ID, or caption
+reference for a separate reset action was identified in this pass. On the
+available evidence, **no separate wire-level reset/defaults command was
+found** beyond the `Restore` template re-apply above. If a different reset
+control exists in another UI path or localisation, it is not evidenced in the
+vendor artefacts analysed here.
 
 ### What this means for recovery
 
@@ -971,15 +978,21 @@ The `Reset` control was not separately identified in this pass.
 - **Recovery must work without Windows.** That is the test that matters:
   recovery which needs the vendor's Windows tooling is not recovery for this
   project. No route has been validated, so the honest answer today is **no**.
-- **Physical recovery is unverified.** Redragon's official download page for
-  this model lists only the Windows software — no firmware image, DFU tool or
-  recovery utility. The published manual could not be read in this pass (the
-  manual mirrors returned 403 / bot checks), so no DFU or button-hold
-  procedure has been confirmed. Candidate routes — DFU via a button held
-  during power-up, or a board test pad — remain **unverified** for this model.
-- **Device owner: not named.** A spare or sibling `BY24G` device remains the
-  cheapest risk reduction. That is a purchasing decision, not a technical
-  result, and it is still open.
+- **Physical recovery is unverified; no Windows-free recovery route is
+  established.** Redragon's official download page for this model lists only
+  the Windows control-panel software — no firmware image, DFU tool, or
+  recovery utility. The published manual could not be retrieved in a readable
+  form during this pass (manual mirrors returned 403 / bot checks), so no
+  DFU, button-hold, or power-cycle recovery procedure is confirmed for this
+  model. Candidate routes (DFU on power-up, a board test pad, or vendor
+  updater recovery) therefore remain **unverified here**. Under the harsh
+  test for this project, recovery that depends on the vendor's Windows
+  tooling is **not** a usable recovery path; on the available evidence the
+  answer today is **no Windows-free recovery path is known**.
+- **Device owner: not named.** A spare or sibling `BY24G`/Sino Wealth device
+  remains the cheapest risk reduction (a failed write costs the spare, not
+  the daily driver). That is a purchasing decision, not a technical result,
+  and it is still open.
 
 ## Risk notes
 
