@@ -240,8 +240,10 @@ on Windows (#9) — not merely a successful read.
 - [x] **Read-only config backup/viewer** — general block only; matrix/macro
       are write-only and explicitly excluded (`tools/config_backup.py`,
       `docs/BACKUP.md`)
-- [ ] Recovery research — no Windows-free path established; see
-      `docs/RECOVERY-RESEARCH.md` when the investigation lands
+- [x] **Recovery research** — no validated Windows-free path; matrix/macro
+      are write-only; a Windows VM export is a host-side backup, not Linux
+      recovery. Report: `docs/RECOVERY-RESEARCH.md`. The `tc_reset` control
+      exists but its handler/wire effect is untraced.
 
 Not affiliated with or endorsed by Redragon. Reverse engineering for
 personal use on hardware the user owns.

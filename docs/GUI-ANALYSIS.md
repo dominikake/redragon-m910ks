@@ -887,9 +887,11 @@ Stated plainly, because these matter for anyone considering writes.
    now been traced** and does not send a reset opcode. It installs a
    host-side template into the in-memory profile, refreshes the UI, then
    enters the normal progress/apply path (final wire write inferred, not
-   observed). No separate `tc_reset` control or handler was identified in the
-   analysed artefacts, and no wire-level defaults-reset command was found.
-   See [Recovery](#recovery): no Windows-free recovery route is established.
+   observed). A later research pass found a `tc_reset` control in `text.xml`
+   and the EXE, but its click handler is untraced and no wire-level
+   defaults-reset command is known. See [Recovery](#recovery) and
+   [`RECOVERY-RESEARCH.md`](RECOVERY-RESEARCH.md): no Windows-free recovery
+   route is established.
 3. The field layout of the 520-byte config blob. The **general block is now
    mapped end to end**: `[0x08..0x99]`, 146 bytes, every offset accounted for
    including the two that were misread before (`[0x0a]` is the report rate, not
@@ -955,15 +957,25 @@ direct call inside the handler is not proof that no write happens. The
 defensible reading is that `Restore` re-applies the host-side template
 through the ordinary apply path, not through a dedicated command.
 
-### No separate `Reset` control identified
+### Reset control exists; its handler is untraced
 
-`tc_reset` does not appear in the shipped English `text.xml` or in the
-`OemDrv.exe` string table, and no distinct handler, control ID, or caption
-reference for a separate reset action was identified in this pass. On the
-available evidence, **no separate wire-level reset/defaults command was
-found** beyond the `Restore` template re-apply above. If a different reset
-control exists in another UI path or localisation, it is not evidenced in the
-vendor artefacts analysed here.
+A later research pass (`docs/RECOVERY-RESEARCH.md`) found a `tc_reset`
+control that this pass missed: `Text/en/text.xml` line 13 contains
+`<tc_reset>Reset</tc_reset>` (the file is UTF-16LE, which is why a plain
+ASCII grep misses it), and `OemDrv.exe` embeds the UTF-16 key at file offset
+`0x19f96c` (VA `0x5a056c`), referenced at `0x429bd2` alongside `tc_restore`
+(`0x19f954` / VA `0x5a0554`, referenced at `0x429b61`) in function
+`0x429b03`.
+
+The Reset click handler has **not** been traced. No wire-level reset/defaults
+opcode has been found in the app's command table or disassembly. If the
+Reset control sends anything to the device, it is not evidenced as a new
+opcode; it would have to be one of the known writes or a host-side
+operation. It is not established as a device reset. Restore remains a
+host-side template re-apply, not an independent recovery path.
+
+Confidence: Reset control exists (confirmed); Reset behavior/wire effect
+(unknown); Reset as a Linux recovery path (not established).
 
 ### What this means for recovery
 
@@ -975,6 +987,11 @@ vendor artefacts analysed here.
   restores the app's own default template. It has no privileged path that a
   Linux reimplementation lacks, and it still depends on the device accepting
   the ordinary writes.
+- **A Reset control exists, but it is not a validated recovery path.** The
+  vendor UI has `tc_reset` (`text.xml` line 13; EXE key at file offset
+  `0x19f96c` / VA `0x5a056c`, referenced at `0x429bd2`). Its click handler
+  and wire effect are untraced; it has not been shown to restore defaults
+  or recover a bricked device. See `docs/RECOVERY-RESEARCH.md`.
 - **Recovery must work without Windows.** That is the test that matters:
   recovery which needs the vendor's Windows tooling is not recovery for this
   project. No route has been validated, so the honest answer today is **no**.
