@@ -127,6 +127,29 @@ python3 tools/upower_bridge.py            # serve (Ctrl-C to stop)
 cat "$XDG_RUNTIME_DIR/redragon-m910ks-battery.txt"
 ```
 
+## Config backup/viewer (read-only)
+
+`tools/config_backup.py` saves the 520-byte config replies for the profiles
+it can reach and decodes the 146-byte general block (DPI levels, report
+rate, LED mode table). It never writes: the only SET_FEATURE it sends is a
+read command (`0x11`/`0x21`/`0x31`) on the CMD report, with the reply read
+from report `0x08`.
+
+```sh
+python3 tools/config_backup.py backup
+python3 tools/config_backup.py list
+python3 tools/config_backup.py show
+python3 tools/config_backup.py diff BACKUP_A BACKUP_B
+python3 tools/config_backup.py self-check
+```
+
+**Coverage limit:** the key matrix (`0x12`/`0x22`/`0x32`) and macro (`0x30`)
+are write-only — the device has no read command for them — so they are not
+backed up. A backup is not a full restore point; it is a rollback baseline
+for the general block. See [`docs/BACKUP.md`](docs/BACKUP.md) for the
+wired-vs-dongle behavior (the dongle answers `0x21` but stalls `0x11`/`0x31`;
+the wired mouse is the better testbed) and the manifest format.
+
 ## Layout
 
 | Path | What it is |
@@ -145,6 +168,9 @@ cat "$XDG_RUNTIME_DIR/redragon-m910ks-battery.txt"
 | `tools/sniff.py` | Passive listener for spontaneous reports. |
 | `tools/verify_vendor_cmds.py` | Read-only check of the vendor command table. |
 | `tools/profile_diff.py` | Map the config blob using the mouse's own buttons. Sends nothing. |
+| `tools/config_backup.py` | **Read-only backup/viewer** for the general block. Matrix/macro are write-only and explicitly not backed up. |
+| `docs/BACKUP.md` | Backup usage, coverage limits, wired-vs-dongle notes. |
+| `tests/test_config_backup.py` | Pure-logic tests for the backup viewer/diff (no hardware). |
 | `tools/re_pe.py` | Minimal PE reader: sections, exports, VA↔offset. Offline. |
 | `tools/re_cmds.py` | Recovers the SendCmd/GetCmd call sites and the command byte before each. Offline. |
 | `tools/re_fn.py` | Prints one function from an objdump disassembly. Offline. |
@@ -211,6 +237,11 @@ on Windows (#9) — not merely a successful read.
 - [x] Persistent history + discharge-curve plotter
 - [x] **Reverse engineer the Windows control panel** — full vendor command
       table, config layout and write sequence (`docs/GUI-ANALYSIS.md`)
+- [x] **Read-only config backup/viewer** — general block only; matrix/macro
+      are write-only and explicitly excluded (`tools/config_backup.py`,
+      `docs/BACKUP.md`)
+- [ ] Recovery research — no Windows-free path established; see
+      `docs/RECOVERY-RESEARCH.md` when the investigation lands
 
 Not affiliated with or endorsed by Redragon. Reverse engineering for
 personal use on hardware the user owns.
