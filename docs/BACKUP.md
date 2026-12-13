@@ -71,6 +71,16 @@ Each backup directory contains:
 - A sleeping mouse can look like a stalled transfer. Nudge it, or use the
   wired node; the tool records the errno rather than calling the device dead.
 
+## Observed on the wired device
+
+With the cable connected, the tool read `0x11` (profile 1) and `0x21`
+(profile 2) as 520-byte blobs. `0x31` (profile 3) returned `EPIPE` after 3
+and after 6 retries; the dongle is not present in wired mode (the mouse
+radio is off) and is separately known to stall `0x11`/`0x31`. So a wired run
+is 2/3 and is marked `complete: false`. That is a coverage gap, not a silent
+success: the manifest records the EPIPE and the missing profile. If profile
+3 matters, the `0x31` command/sequence is the next thing to investigate.
+
 ## Safety
 
 The only SET_FEATURE this tool sends is on the CMD report (`0x05`) with read
