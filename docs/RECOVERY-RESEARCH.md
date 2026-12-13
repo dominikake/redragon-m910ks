@@ -302,14 +302,44 @@ The most valuable next evidence is a **spare device** and a **validated full-blo
 ## 7. Limitations and honesty
 
 - This is **static analysis plus web research**, not hardware or VM testing. No command was sent to the device; the vendor app was not run; nothing was installed; no commit/branch was created.
-- The Reset click handler is untraced. The existence of the Reset control is confirmed; its wire behavior is not.
-- The exact Export Profile payload/scope is not fully traced. The `pro.dct`/`mac.dct` data model is clear, but whether the export includes matrix/macro and whether it matches the device's last write is not confirmed.
+- Reset is a real control, but its click handler is not in the main dialog
+  dispatcher (`0x43280f`) and it does not call the defaults template
+  (`0x441080`). Its wire effect is Unknown (no-op, outside-handler, or an
+  indirect current-profile re-apply); it is not a validated reset/recovery
+  path. See the addendum.
+- The Export Profile file format is resolved by the addendum: `pro.dct` is a
+  full 15-slot × 363-key logical keybind table (87,240 bytes), and macro
+  bodies are separate (`mac.dct`, `0x5c2`-byte records). Whether the logical
+  records map 1:1 to the device's raw matrix, and whether the app database
+  matches the device's last write, still needs a spare/sniffer.
 - The Sinowealth ICP/ISP route is not validated for `BY1064`/`Aly8948`. It is a lead based on other Sinowealth mice and the shared 8051 bootloader family. It may not apply, may require a bootloader fix, and may not be passive.
 - Whether the configuration is in flash or RAM is still unknown. That determines whether a bad write is a scare or a brick, and whether a power cycle could ever help.
 - The command sweep cannot see write commands and cannot distinguish a hidden non-echoing read from a write. The absence of a read path is strong evidence from the app's call sites and the independent implementation, but it is not a physical proof of impossibility.
 - One device, no spare: every hardware experiment carries the risk of losing the daily driver. The cheapest risk reduction remains a spare or a validated full dump/restore on a spare.
 
 **Bottom line restated: no validated Windows-free recovery/reset path is known. The write path stays closed. The general block is backed up; the matrix/macro are not readable from the device. A Windows VM export is a plausible host-side backup, not Linux recovery. The Sinowealth ICP/ISP route is the most credible Linux-compatible full-backup/recovery lead identified, and it is unvalidated hardware work.**
+
+## Follow-up addendum (2026-12-13)
+
+`docs/RECOVERY-RESEARCH-ADDENDUM.md` traces the two open items. It confirms:
+
+- `tc_reset` is a real control (created in `0x429b03`, key at `0x5a056c` /
+  file offset `0x19f96c`), but the main dialog dispatcher `0x43280f` has no
+  `0x10` branch and `0x441080` (defaults template) has only
+  Restore/new-profile callers. There is no Reset→SendCmd/GetCmd path. Wire
+  effect Unknown; not a factory reset or an independent recovery path.
+- `Export Profile` is a full `pro.dct`: 15 × 5,816 = 87,240 bytes
+  (`0x154c8`), each slot an 8-byte header plus 363 × 16-byte key records
+  (`dwFunID`, `dwMacroID`, `dwParameter`, `stCombo`). It contains logical
+  keybinds for all profiles, not the raw 80-byte matrix and not macro bodies.
+  Macro Batch Export is separate (`mac.dct`, `0x5c2`-byte records;
+  `0x440ba0`).
+- Export is a plausible host-side backup of app-side keybinds if the app
+  database is current and the bindings were set/saved through the app; it
+  cannot capture settings made outside the app or a stale/reset database.
+  `Import` is a gated Windows/VM write, not Linux recovery. The
+  logical-to-raw matrix round-trip and app-database staleness still need a
+  spare/sniffer.
 
 ---
 
@@ -326,19 +356,19 @@ The most valuable next evidence is a **spare device** and a **validated full-blo
 | Apply sequence | `Apply_24G` `0x40bd60`: read general, write general, PSD, macro, matrix |
 | Restore handler | `0x432cf1`; template `0x441080`; refresh `0x433260`; apply via indirect table `0x5a1a7c` |
 | New-profile template | `0x441120` / `0x44116a` |
-| `pro.dct` load/save | load `0x4412ee` (reads 0x154c8, 15 × 0x16b8 slots); save `0x441481` (writes 0x154c8) |
-| `mac.dct` save | `0x440bd1` |
-| Profile menu | `0x42d2ff` items `0x10a`–`0x10d`; Import dispatch `0x47f4f2` → `0x47f555` |
-| Reset/Restore toolbar setup | `0x429b03`; `tc_restore` key `0x5a0554` at `0x429b61`; `tc_reset` key `0x5a056c` at `0x429bd2` |
+|| `pro.dct` load/save | load `0x4412c0` (reads 0x154c8, 15 × 0x16b8 slots); save `0x441440` (writes 0x154c8) — see addendum |
+|| `mac.dct` save | `0x440ba0` (Batch Export wrapper `0x433e80`) — see addendum |
+|| Profile menu | `0x42d2ff` items `0x10a`–`0x10d`; Import dispatch `0x47f4f2` → `0x47f555`; exact ID mapping Inferred (see addendum) |
+|| Reset/Restore toolbar setup | `0x429b03`; `tc_restore` key `0x5a0554` at `0x429b61`; `tc_reset` key `0x5a056c` at `0x429bd2`; no `0x10` branch in dispatcher `0x43280f`; `0x441080` callers are Restore/new-profile only — see addendum |
 | `0x75` data fields | `0x40804b` → `0xfc(%esi)`; `0x4080e3` → `0x13c(%esi)`; not command bytes |
 | `Cfg.ini` | line 37 `ShowFWUpdate=0`; `PSD=32,38,37,36`; `PID=0x002E`, `PID2=0x002F` |
 
 ## Appendix B — Corrections to prior docs
 
-- **`tc_reset` does exist.** `docs/GUI-ANALYSIS.md` says `tc_reset` does not appear in the shipped English `text.xml` or the EXE string table. That is incorrect: `text.xml` has `<tc_reset>Reset</tc_reset>`, and the EXE embeds the UTF-16 key at file offset `0x19f96c` (VA `0x5a056c`), referenced at `0x429bd2`. The Reset control's click handler remains untraced.
+- **`tc_reset` does exist.** `docs/GUI-ANALYSIS.md` says `tc_reset` does not appear in the shipped English `text.xml` or the EXE string table. That is incorrect: `text.xml` has `<tc_reset>Reset</tc_reset>`, and the EXE embeds the UTF-16 key at file offset `0x19f96c` (VA `0x5a056c`), referenced at `0x429bd2`. The control is created in `0x429b03`, but its click handler is not in the main dispatcher `0x43280f`, and it does not call the defaults template `0x441080`. Wire effect is Unknown (no-op, outside-handler, or indirect current-profile re-apply); it is not a validated reset/recovery path. See the addendum.
 - **The vendor `Restore` is not a device reset.** It installs the host-side default template (`0x441080`) and enters the normal apply path. It is not an independent escape hatch.
 - **Matrix/macro are write-only in the vendor protocol.** The app and the independent dragonize implementation never read them back. The 520-byte general reply is not a full-profile backup.
-- **A Windows VM export is not a full device backup by assumption.** It is a host-side profile snapshot; its matrix/macro coverage is not proven.
+- **A Windows VM export is a host-side profile snapshot, not a device dump or recovery.** The addendum resolves the file format: `pro.dct` is a full 15 × 363 logical keybind table (87,240 bytes), and macro bodies are separate (`mac.dct`, `0x5c2` records). The logical-to-raw matrix round-trip and app-database staleness still need a spare/sniffer.
 
 ## Appendix C — Sources
 
@@ -349,3 +379,4 @@ The most valuable next evidence is a **spare device** and a **validated full-blo
 - `karstx/sinowisp` — Sinowealth 8051 ISP bootloader read/write; supported mice `BY8948`/`BY8801`; Linux support; ISP `0603:1021`.
 - `gashtaan/sinowealth-fw-disabler` — forcing the Sinowealth bootloader into ICP via USB D+/D- with an Arduino/gadget; bootloader caveats and `SH68F881`/`BYK801` bug.
 - `vitormoreiradesenvolvedor/dragonize` — `src/sino.rs` and `tools/re/fleet/NOTES.md`: independent BY24G implementation; app/tool never reads the matrix/macro back; `pro.dct`/`mac.dct` data model; command/read patterns for other Sinowealth families.
+- `docs/RECOVERY-RESEARCH-ADDENDUM.md` — focused static traces of `tc_reset` and Export/Import (2026-12-13).

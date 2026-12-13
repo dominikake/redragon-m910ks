@@ -967,14 +967,17 @@ ASCII grep misses it), and `OemDrv.exe` embeds the UTF-16 key at file offset
 (`0x19f954` / VA `0x5a0554`, referenced at `0x429b61`) in function
 `0x429b03`.
 
-The Reset click handler has **not** been traced. No wire-level reset/defaults
-opcode has been found in the app's command table or disassembly. If the
-Reset control sends anything to the device, it is not evidenced as a new
-opcode; it would have to be one of the known writes or a host-side
-operation. It is not established as a device reset. Restore remains a
-host-side template re-apply, not an independent recovery path.
+The Reset click handler is **not in the main dialog dispatcher `0x43280f`**,
+and `0x441080` (the defaults-template installer used by Restore) has only
+Restore/new-profile callers. There is no Reset→SendCmd/GetCmd path in the
+known command surface. The actual wire effect is Unknown (no-op, a handler
+outside this dispatcher, or an indirect re-apply of the current profile).
+It is not established as a device reset or an independent recovery path.
+Restore remains a host-side template re-apply, not an independent recovery
+path.
 
-Confidence: Reset control exists (confirmed); Reset behavior/wire effect
+Confidence: Reset control exists (confirmed); no new opcode/template
+re-apply in the known paths (confirmed negative); click behavior/wire effect
 (unknown); Reset as a Linux recovery path (not established).
 
 ### What this means for recovery
@@ -990,8 +993,10 @@ Confidence: Reset control exists (confirmed); Reset behavior/wire effect
 - **A Reset control exists, but it is not a validated recovery path.** The
   vendor UI has `tc_reset` (`text.xml` line 13; EXE key at file offset
   `0x19f96c` / VA `0x5a056c`, referenced at `0x429bd2`). Its click handler
-  and wire effect are untraced; it has not been shown to restore defaults
-  or recover a bricked device. See `docs/RECOVERY-RESEARCH.md`.
+  is not in the main dispatcher `0x43280f`, and it does not call the
+  defaults template `0x441080`; wire effect is Unknown. It has not been
+  shown to restore defaults or recover a bricked device. See
+  `docs/RECOVERY-RESEARCH.md` and `docs/RECOVERY-RESEARCH-ADDENDUM.md`.
 - **Recovery must work without Windows.** That is the test that matters:
   recovery which needs the vendor's Windows tooling is not recovery for this
   project. No route has been validated, so the honest answer today is **no**.

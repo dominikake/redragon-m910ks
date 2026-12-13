@@ -241,9 +241,13 @@ on Windows (#9) — not merely a successful read.
       are write-only and explicitly excluded (`tools/config_backup.py`,
       `docs/BACKUP.md`)
 - [x] **Recovery research** — no validated Windows-free path; matrix/macro
-      are write-only; a Windows VM export is a host-side backup, not Linux
-      recovery. Report: `docs/RECOVERY-RESEARCH.md`. The `tc_reset` control
-      exists but its handler/wire effect is untraced.
+      are write-only. `tc_reset` is a real control but has no main-dispatcher
+      branch and does not use the defaults template; wire effect Unknown.
+      Export/Import is resolved: `pro.dct` is a full 15×363 logical keybind
+      table (87,240 bytes); macros are separate (`mac.dct`, `0x5c2` records).
+      Export is a host-side backup; Import is a gated Windows/VM write, not
+      Linux recovery. Reports: `docs/RECOVERY-RESEARCH.md` and
+      `docs/RECOVERY-RESEARCH-ADDENDUM.md`.
 
 Not affiliated with or endorsed by Redragon. Reverse engineering for
 personal use on hardware the user owns.

@@ -81,6 +81,34 @@ is 2/3 and is marked `complete: false`. That is a coverage gap, not a silent
 success: the manifest records the EPIPE and the missing profile. If profile
 3 matters, the `0x31` command/sequence is the next thing to investigate.
 
+### Keybind backup via the vendor export
+
+The addendum (`docs/RECOVERY-RESEARCH-ADDENDUM.md`) resolves the Export/Import
+question at the file-format level:
+
+- `Export Profile` writes `pro.dct`: 15 × 5,816 = 87,240 bytes (`0x154c8`).
+  Each slot is an 8-byte header (magic `0xfcaa1235`, in-use flag) plus
+  363 × 16-byte key records (`dwFunID`, `dwMacroID`, `dwParameter`,
+  `stCombo`) — the logical keybinds for all 363 keys in all 15 profiles.
+- `pro.dct` does **not** contain the raw 80-byte matrix or macro bodies.
+  Macro definitions are a separate `mac.dct`/`.mck` from macro Batch Export
+  (`0x440ba0`, default `mac.dct`, `0x5c2`-byte records).
+- So an export can back up current keybinds **if the app's `pro.dct` is
+  current and the bindings were set/saved through the app**; it cannot capture
+  settings made outside the app or a stale/reset app database. It is a
+  host-side snapshot, not a device dump.
+- `Import Profile` is a write path (loads the file and re-applies through the
+  normal apply path). It is Windows/VM-dependent and stays gated; on the
+  single device it carries the same risk as any Linux write. Do not use Import
+  as a first write without a spare.
+- The 1:1 mapping from `pro.dct` records to the device's raw matrix is
+  Inferred; a round-trip (export → import → compare `0x12`/`0x22`/`0x32`)
+  needs a spare and a sniffer.
+
+Practical: export-only on a healthy device in a VM, save the files off-VM,
+record sizes/sha256, and inspect them with a parser. This is a backup, not
+Linux recovery.
+
 ## Safety
 
 The only SET_FEATURE this tool sends is on the CMD report (`0x05`) with read
